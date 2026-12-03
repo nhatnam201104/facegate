@@ -30,4 +30,6 @@ models/*.bin
 
 specs/*
 
-deploy/
+deploy/*
+!deploy/k0_session_plan.yaml
+!deploy/mediamtx.yml
