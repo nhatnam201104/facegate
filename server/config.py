@@ -208,6 +208,10 @@ def _apply_v4_defaults(cfg: dict) -> dict:
     st.setdefault("data_dir", "data")
     st.setdefault("database_url", "")
 
+    srv = cfg.setdefault("server", {})
+    srv.setdefault("host", "127.0.0.1")
+    srv.setdefault("port", 8090)
+
     ev = cfg.setdefault("events", {})
     ev.setdefault("direction", "none")
     ev.setdefault("log_unknown", True)
@@ -263,11 +267,33 @@ def _apply_v4_defaults(cfg: dict) -> dict:
     return cfg
 
 
+def _apply_env_overrides(cfg: dict) -> None:
+    if host := os.environ.get("FACEGATE_HOST", "").strip():
+        cfg["server"]["host"] = host
+    if raw_port := os.environ.get("FACEGATE_PORT", "").strip():
+        try:
+            port = int(raw_port)
+            if 1 <= port <= 65535:
+                cfg["server"]["port"] = port
+            else:
+                log.warning("FACEGATE_PORT=%r ngoai khoang [1, 65535] -> giu gia tri %s", raw_port, cfg["server"]["port"])
+        except ValueError:
+            log.warning("FACEGATE_PORT=%r khong hop le -> giu gia tri %s", raw_port, cfg["server"]["port"])
+    if data_dir := os.environ.get("FACEGATE_DATA_DIR", "").strip():
+        cfg["storage"]["data_dir"] = data_dir
+    if "FACEGATE_DATABASE_URL" in os.environ:
+        cfg["storage"]["database_url"] = os.environ["FACEGATE_DATABASE_URL"].strip()
+    if raw_source := os.environ.get("FACEGATE_CAMERA_SOURCE", "").strip():
+        cfg["camera"]["source"] = int(raw_source) if raw_source.isdigit() else raw_source
+
+
 def load_config(path: Path | None = None) -> dict:
     path = path or Path(os.environ.get("FACEGATE_CONFIG", ROOT / "config.yaml"))
     with open(path, encoding="utf-8") as f:
         cfg = _apply_v4_defaults(yaml.safe_load(f) or {})
-    data_dir = ROOT / cfg["storage"]["data_dir"]
+    _apply_env_overrides(cfg)
+    raw_data = Path(cfg["storage"]["data_dir"])
+    data_dir = raw_data if raw_data.is_absolute() else (ROOT / raw_data)
     cfg["_paths"] = {
         "root": ROOT,
         "models": Path(__file__).resolve().parent / "models",
