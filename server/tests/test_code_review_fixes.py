@@ -318,6 +318,9 @@ def test_cr7_postgres_init_adds_migrated_columns(monkeypatch):
         def fetchall(self):
             return []
 
+        def fetchone(self):
+            return None
+
     class _Conn:
         def cursor(self):
             return _Cur()
@@ -332,3 +335,6 @@ def test_cr7_postgres_init_adds_migrated_columns(monkeypatch):
     assert "ALTER TABLE events ADD COLUMN IF NOT EXISTS verification_tier TEXT" in joined
     assert "ALTER TABLE embeddings ADD COLUMN IF NOT EXISTS yaw DOUBLE PRECISION" in joined
     assert "PRAGMA" not in joined
+    assert any(
+        q.startswith("INSERT INTO sku_barcodes") and q.endswith("RETURNING id") for q in executed
+    )

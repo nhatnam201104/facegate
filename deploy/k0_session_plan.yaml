@@ -1,0 +1,164 @@
+# Ke hoach ca quay thuc dia Pha K0 (FaceGate v4) — dung voi server/scripts/k0_field_runner.py
+#
+#   python server/scripts/k0_field_runner.py --plan deploy/k0_session_plan.yaml --status
+#   python server/scripts/k0_field_runner.py --plan deploy/k0_session_plan.yaml --preflight-only
+#   python server/scripts/k0_field_runner.py --plan deploy/k0_session_plan.yaml --filter pai_print
+#
+# Tep MAU: chi chua ma gia lap (NV001..NV005) va ma don dong y gia lap (FG-CONSENT-K0-*).
+# KHONG ghi ten that / so dien thoai / CCCD hay bat ky PII nao vao day (H11, Nguyen tac IV).
+# Truoc khi ra cong: thay ma nhan vien & ma don dong y bang ma that da ky tren he thong HR,
+# nhung van chi dung MA, khong dung ten.
+#
+# Gia tri hop le (khop record_k0_bundle.py / replay_eval.py):
+#   layout   : frontal_corridor | side_walk
+#   label    : bonafide | spoof | stranger
+#   mode     : day_mode | ir_night
+#   pai_type : print | phone_photo | phone_video | large_screen   (ISO/IEC 30107-3, chi cho label=spoof)
+#   scenario : walk_frontal | stop_and_look | walk_side | backlight | crossing
+
+bundle_dir: data/k0_bundle
+delete_raw_after_extract: false
+default_lux: 300.0
+default_mode: day_mode
+default_capture_seconds: 8.0
+default_max_frames: 300
+
+volunteers:
+  - code: NV001
+    consent_ref: FG-CONSENT-K0-NV001
+  - code: NV002
+    consent_ref: FG-CONSENT-K0-NV002
+  - code: NV003
+    consent_ref: FG-CONSENT-K0-NV003
+  - code: NV004
+    consent_ref: FG-CONSENT-K0-NV004
+  - code: NV005
+    consent_ref: FG-CONSENT-K0-NV005
+
+# Ma don dong y cua nguoi la (khong co trong Gallery) — dung cho kich ban stranger
+stranger_consents:
+  - FG-CONSENT-K0-STR01
+  - FG-CONSENT-K0-STR02
+  - FG-CONSENT-K0-STR03
+
+sessions:
+  # --- Bonafide: moi tinh nguyen vien (per_volunteer) ---
+  - id_prefix: bf_frontal_walk
+    title: "Bonafide - di thang vao hanh lang truc dien"
+    layout: frontal_corridor
+    label: bonafide
+    scenario: walk_frontal
+    distance_m: 3.0
+    per_volunteer: true
+    repeats: 2
+
+  - id_prefix: bf_frontal_stop
+    title: "Bonafide - dung lai nhin camera 1-2s"
+    layout: frontal_corridor
+    label: bonafide
+    scenario: stop_and_look
+    distance_m: 2.0
+    per_volunteer: true
+    repeats: 1
+
+  - id_prefix: bf_side_walk
+    title: "Bonafide - di ngang qua cong (goc nghieng)"
+    layout: side_walk
+    label: bonafide
+    scenario: walk_side
+    distance_m: 2.5
+    per_volunteer: true
+    repeats: 2
+
+  - id_prefix: bf_side_backlight
+    title: "Bonafide - nguoc sang cua cong (backlight)"
+    layout: side_walk
+    label: bonafide
+    scenario: backlight
+    distance_m: 2.5
+    lux: 800.0
+    per_volunteer: true
+    repeats: 1
+
+  # --- Crossing: 2 tinh nguyen vien di cat nhau (kiem tra cach ly ID switch) ---
+  - id_prefix: crossing_frontal
+    title: "Crossing - 2 nguoi di cat nhau truoc camera truc dien"
+    layout: frontal_corridor
+    label: bonafide
+    scenario: crossing
+    distance_m: 3.0
+    pair_volunteers: true
+    repeats: 3
+
+  - id_prefix: crossing_side
+    title: "Crossing - 2 nguoi di cat nhau o goc nghieng"
+    layout: side_walk
+    label: bonafide
+    scenario: crossing
+    distance_m: 2.5
+    pair_volunteers: true
+    repeats: 3
+
+  # --- Stranger: nguoi la khong co trong Gallery (do FAR) ---
+  - id_prefix: stranger_frontal
+    title: "Stranger - nguoi la di thang truc dien"
+    layout: frontal_corridor
+    label: stranger
+    scenario: walk_frontal
+    distance_m: 3.0
+    use_stranger_consents: true
+    repeats: 1
+
+  - id_prefix: stranger_side
+    title: "Stranger - nguoi la di ngang goc nghieng"
+    layout: side_walk
+    label: stranger
+    scenario: walk_side
+    distance_m: 2.5
+    use_stranger_consents: true
+    repeats: 1
+
+  # --- Spoof: 4 loai PAI chuan ISO/IEC 30107-3 (anh mau cua tinh nguyen vien da dong y) ---
+  - id_prefix: pai_print
+    title: "Spoof - anh in giay A4 mau"
+    layout: frontal_corridor
+    label: spoof
+    pai_type: print
+    scenario: stop_and_look
+    distance_m: 1.5
+    subject_code: NV001
+    consent_ref: FG-CONSENT-K0-NV001
+    repeats: 3
+
+  - id_prefix: pai_phone_photo
+    title: "Spoof - anh tinh tren man hinh dien thoai"
+    layout: frontal_corridor
+    label: spoof
+    pai_type: phone_photo
+    scenario: stop_and_look
+    distance_m: 1.5
+    subject_code: NV002
+    consent_ref: FG-CONSENT-K0-NV002
+    repeats: 3
+
+  - id_prefix: pai_phone_video
+    title: "Spoof - phat lai video tren dien thoai"
+    layout: frontal_corridor
+    label: spoof
+    pai_type: phone_video
+    scenario: stop_and_look
+    distance_m: 1.5
+    subject_code: NV003
+    consent_ref: FG-CONSENT-K0-NV003
+    repeats: 3
+
+  - id_prefix: pai_large_screen
+    title: "Spoof - phat lai tren man hinh lon (tablet/laptop)"
+    layout: frontal_corridor
+    label: spoof
+    pai_type: large_screen
+    scenario: stop_and_look
+    distance_m: 2.0
+    subject_code: NV004
+    consent_ref: FG-CONSENT-K0-NV004
+    repeats: 3

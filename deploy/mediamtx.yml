@@ -1,0 +1,42 @@
+# Cau hinh MediaMTX — Media Plane FaceGate v4
+# Khoi chay qua server/scripts/run_mediamtx.sh (Linux, ring buffer RAM tmpfs /dev/shm/facegate_ring)
+# hoac server/scripts/run_mediamtx.bat (Windows dev).
+#
+# - Keo RTSP/TCP tu camera MOT LAN duy nhat (single puller), phat lai qua RTSP :8554 va WebRTC WHEP :8889.
+# - Chi giu kenh video (-map 0:v:0 -c:v copy -an): loai bo hoan toan am thanh (H28), khong transcode.
+# - Ghi fMP4 vao vong dem tmpfs ${FACEGATE_RING_DIR}, tu xoa sau 10 phut; clip bang chung duoc cat
+#   qua Playback API (127.0.0.1:9996, khop config.yaml media.playback_url) boi server/vision/media_clips.py.
+#
+# KHONG hardcode thong tin camera: CAM_USER / CAM_PASS / CAM_IP lay tu bien moi truong.
+
+rtspAddress: :8554
+
+webrtc: true
+webrtcAddress: :8889
+
+playback: true
+playbackAddress: 127.0.0.1:9996
+
+paths:
+  gate1_main:
+    runOnInit: >-
+      ffmpeg -hide_banner -loglevel error -rtsp_transport tcp
+      -i rtsp://${CAM_USER}:${CAM_PASS}@${CAM_IP}:554/stream1
+      -map 0:v:0 -c:v copy -an
+      -f rtsp -rtsp_transport tcp rtsp://127.0.0.1:8554/$MTX_PATH
+    runOnInitRestart: true
+    record: true
+    recordPath: ${FACEGATE_RING_DIR}/%path/%Y-%m-%d_%H-%M-%S-%f
+    recordFormat: fmp4
+    recordPartDuration: 1s
+    recordSegmentDuration: 1m
+    recordDeleteAfter: 10m
+
+  gate1_sub:
+    runOnInit: >-
+      ffmpeg -hide_banner -loglevel error -rtsp_transport tcp
+      -i rtsp://${CAM_USER}:${CAM_PASS}@${CAM_IP}:554/stream2
+      -map 0:v:0 -c:v copy -an
+      -f rtsp -rtsp_transport tcp rtsp://127.0.0.1:8554/$MTX_PATH
+    runOnInitRestart: true
+    record: false
